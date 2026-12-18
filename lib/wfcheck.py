@@ -54,9 +54,10 @@ def check(path):
 
     concs = [doc.get("concurrency")] + [j.get("concurrency") for j in jobs.values() if isinstance(j, dict)]
     concs = [c for c in concs if c]
-    if not concs:
+    on_code = "push" in on or "pull_request" in on
+    if not concs and on_code:
         out.append(("WARN", "no concurrency group; a new push does not cancel the older run"))
-    elif not any(isinstance(c, dict) and c.get("cancel-in-progress") for c in concs):
+    elif concs and on_code and not any(isinstance(c, dict) and c.get("cancel-in-progress") for c in concs):
         out.append(("INFO", "concurrency set but cancel-in-progress is not true"))
 
     for name, job in jobs.items():

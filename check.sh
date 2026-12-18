@@ -5,17 +5,19 @@
 #   ./check.sh                 account + this folder's .github/workflows
 #   ./check.sh --all-repos     also scan workflows in every repo you own (slow, paced)
 #   ./check.sh --path DIR      scan workflows in DIR instead of the current folder
+#   --include-forks            with --all-repos, also scan your forks (skipped by default)
 #
 # Exit code: 0 = all OK, 1 = something to fix (WARN), 2 = could not check something (UNKNOWN).
 set -uo pipefail
 
 HOST=github.com
-ALL=0; DIR=.
+ALL=0; FORKS=0; DIR=.
 while [ $# -gt 0 ]; do
   case "$1" in
     --all-repos) ALL=1 ;;
+    --include-forks) FORKS=1 ;;
     --path) DIR="${2:?--path needs a folder}"; shift ;;
-    -h|--help) sed -n '2,10p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -100,7 +102,7 @@ bump() { local o; o=$(python3 "$HERE/lib/wfcheck.py" "$@" 2>/dev/null); grep -q 
 
 if [ $ALL -eq 1 ]; then
   TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-  REPOS=$(api --paginate "/user/repos?affiliation=owner&per_page=100" --jq '.[] | select(.archived|not) | .full_name' 2>/dev/null) || { say UNKNOWN "could not list your repos"; REPOS=""; }
+  REPOS=$(api --paginate "/user/repos?affiliation=owner&per_page=100" --jq ".[] | select(.archived|not) | select($FORKS == 1 or (.fork|not)) | .full_name" 2>/dev/null) || { say UNKNOWN "could not list your repos"; REPOS=""; }
   n=0
   while read -r r; do
     [ -z "$r" ] && continue
