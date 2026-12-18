@@ -1,0 +1,28 @@
+# Cost-aware CI for repos where AI agents push often.
+name: ci
+
+on:
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:        # run by hand when you want
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # cancel older PR runs when a new push lands; let main-branch runs finish
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    # skip draft PRs; mark the PR ready to run CI
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "replace with your test command"
